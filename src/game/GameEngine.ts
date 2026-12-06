@@ -514,7 +514,7 @@ export class GameEngine {
   }
 
   private updateOnboardingBanner(): void {
-    if (!this.started || this.contractComplete) {
+    if (!this.started || this.contractComplete || this.isSpraying) {
       this.el.onboardingToast.classList.add('hidden');
       return;
     }
@@ -524,32 +524,23 @@ export class GameEngine {
     if (!this.save.state.onboardingDone && this.currentRelicDef.index === 0) {
       if (totalClean < 0.08) {
         this.onboardStep = 1;
-        this.showToast(
-          'HOLD & DRAG TO WASH',
-          'Blast mud off the Harbor Brass Lantern to reveal gleaming brass underneath.'
-        );
+        this.showToast('HOLD & DRAG', 'Drag on the relic to wash away mud.');
         return;
       }
       if (!this.hasRotatedOnce && totalClean < 0.72) {
         this.onboardStep = 2;
-        this.showToast(
-          'ROTATE THE TURNTABLE',
-          'Use two fingers, right-drag, or tap ◀ ▶ below to wash the back side.'
-        );
+        this.showToast('ROTATE 360°', 'Use 2 fingers or ◀ ▶ below to wash the back.');
         return;
       }
       if (totalClean >= 0.78 && totalClean < 0.99 && this.radarTimer <= 0) {
         this.onboardStep = 3;
-        this.showToast(
-          'TAP RADAR FOR HIDDEN GRIME',
-          'Highlight any remaining specks glowing in gold so you finish effortlessly!'
-        );
+        this.showToast('USE RADAR', 'Tap RADAR to highlight hidden grime in gold.');
         return;
       }
     }
 
     if (this.currentRelicDef.recommendedToolHint && !this.rustHintShown && totalClean < 0.16) {
-      this.showToast('WORKSHOP TIP', this.currentRelicDef.recommendedToolHint);
+      this.showToast('TIP', this.currentRelicDef.recommendedToolHint);
       return;
     }
 
@@ -980,16 +971,23 @@ export class GameEngine {
   }
 
   private bindEvents(): void {
-    window.addEventListener('resize', () => {
+    const onResize = () => {
       const high = this.save.state.settings.quality === 'high';
       const dpr = Math.min(window.devicePixelRatio || 1, high ? 1.5 : 1.25);
-      this.camera.aspect = window.innerWidth / window.innerHeight;
+      this.camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
       this.camera.updateProjectionMatrix();
       this.renderer.setPixelRatio(dpr);
       this.renderer.setSize(window.innerWidth, window.innerHeight);
       if (this.currentRelicDef) {
-        this.el.cleanLabel.textContent = window.innerWidth <= 860 ? this.currentRelicDef.name : 'RESTORATION';
+        const showRelicInProgress = window.innerWidth <= 860 || window.innerHeight <= 540;
+        this.el.cleanLabel.textContent = showRelicInProgress ? this.currentRelicDef.name : 'RESTORATION';
       }
+    };
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', () => setTimeout(onResize, 120));
+
+    this.el.onboardingToast.addEventListener('click', () => {
+      this.el.onboardingToast.classList.add('hidden');
     });
 
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -1442,10 +1440,15 @@ export class GameEngine {
     const centerY = this.currentRelic?.centerY ?? 0.9;
     const aspect = window.innerWidth / Math.max(1, window.innerHeight);
     const isPortrait = aspect < 0.85;
-    const portraitDistMult = isPortrait ? Math.min(1.52, 0.86 / Math.max(0.44, aspect)) : 1.0;
+    const isCompactLandscape = !isPortrait && window.innerHeight <= 540;
+    const orientationDistMult = isPortrait
+      ? Math.min(1.56, 0.88 / Math.max(0.44, aspect))
+      : isCompactLandscape
+      ? 1.16
+      : 1.0;
     const sprayZoom = this.isSpraying && this.started && !this.paused ? 0.975 : 1.0;
     const dist =
-      (relicRadius * 2.48 + 1.1) * preset.distanceMult * portraitDistMult * this.camDistanceScale * sprayZoom;
+      (relicRadius * 2.48 + 1.1) * preset.distanceMult * orientationDistMult * this.camDistanceScale * sprayZoom;
     const parallaxX = this.started && !this.isTouchPointer ? this.pointerNDC.x * 0.14 : 0;
     const shakeX = (Math.random() - 0.5) * this.camShake;
     const shakeY = (Math.random() - 0.5) * this.camShake;
@@ -1455,7 +1458,8 @@ export class GameEngine {
       centerY + Math.sin(preset.elevation) * dist + shakeY,
       Math.cos(preset.elevation) * dist
     );
-    const desiredLook = new THREE.Vector3(0, centerY - (isPortrait ? 0.14 : 0.04), 0);
+    const lookOffsetY = isPortrait ? -0.18 : isCompactLandscape ? -0.12 : -0.04;
+    const desiredLook = new THREE.Vector3(0, centerY + lookOffsetY, 0);
     this.currentCamPos.lerp(desiredCam, Math.min(1, dt * 6));
     this.currentLookAt.lerp(desiredLook, Math.min(1, dt * 6));
     this.camera.position.copy(this.currentCamPos);
