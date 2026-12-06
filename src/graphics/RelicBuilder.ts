@@ -262,21 +262,69 @@ export function buildRelic(def: RelicDef): BuiltRelic {
       ];
       addPart('body', 'Crimson Enamel Body', bodyGeoms, 'crimsonEnamel', 'ceramic', 0.24, 0.16, 12);
 
-      // 3. Gooseneck Hammered Copper Spout with Flared Collar
-      const spoutGeoms: THREE.BufferGeometry[] = [
-        makeCurvedTube(
-          [
-            [0.56, 0.46, 0],
-            [0.88, 0.58, 0],
-            [1.04, 0.94, 0],
-            [1.15, 1.20, 0],
-          ],
-          0.092,
-          28,
-          16
+      // 3. Gooseneck Hammered Copper Spout with Flared Collar & Solid Inner Bore
+      const spoutCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.54, 0.45, 0),
+        new THREE.Vector3(0.88, 0.58, 0),
+        new THREE.Vector3(1.04, 0.94, 0),
+        new THREE.Vector3(1.15, 1.20, 0),
+      ]);
+      const basePos = spoutCurve.getPoint(0.14);
+      const baseTan = spoutCurve.getTangent(0.14).normalize();
+      const baseEuler = new THREE.Euler().setFromQuaternion(
+        new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), baseTan)
+      );
+      const tipPos = spoutCurve.getPoint(1);
+      const tipTan = spoutCurve.getTangent(1).normalize();
+      const tipEuler = new THREE.Euler().setFromQuaternion(
+        new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), tipTan)
+      );
+      const throatPos = spoutCurve.getPoint(0.32);
+      const throatTan = spoutCurve.getTangent(0.32).normalize();
+      const throatEuler = new THREE.Euler().setFromQuaternion(
+        new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), throatTan)
+      );
+
+      // Solid dark-copper interior sleeve ("selongsong") + inner throat baffle so spout is never see-through
+      const innerSpoutMat = new THREE.MeshStandardMaterial({
+        color: 0x3a2013,
+        metalness: 0.72,
+        roughness: 0.48,
+        side: THREE.BackSide,
+      });
+      const innerSpoutWall = new THREE.Mesh(
+        new THREE.TubeGeometry(spoutCurve, 24, 0.076, 16, false),
+        innerSpoutMat
+      );
+      group.add(innerSpoutWall);
+
+      const throatPlug = new THREE.Mesh(
+        placeGeom(
+          new THREE.CircleGeometry(0.082, 16),
+          [throatPos.x, throatPos.y, throatPos.z],
+          [throatEuler.x, throatEuler.y, throatEuler.z]
         ),
-        placeGeom(new THREE.TorusGeometry(0.11, 0.024, 10, 20), [0.68, 0.50, 0], [0, Math.PI / 2, 0.3]),
-        placeGeom(new THREE.TorusGeometry(0.095, 0.022, 10, 20), [1.14, 1.19, 0], [Math.PI / 2, -0.35, 0]),
+        new THREE.MeshStandardMaterial({
+          color: 0x1a0e08,
+          metalness: 0.35,
+          roughness: 0.85,
+          side: THREE.DoubleSide,
+        })
+      );
+      group.add(throatPlug);
+
+      const spoutGeoms: THREE.BufferGeometry[] = [
+        new THREE.TubeGeometry(spoutCurve, 28, 0.092, 18, false),
+        placeGeom(
+          new THREE.TorusGeometry(0.102, 0.024, 10, 22),
+          [basePos.x, basePos.y, basePos.z],
+          [baseEuler.x, baseEuler.y, baseEuler.z]
+        ),
+        placeGeom(
+          new THREE.TorusGeometry(0.084, 0.018, 12, 24),
+          [tipPos.x, tipPos.y, tipPos.z],
+          [tipEuler.x, tipEuler.y, tipEuler.z]
+        ),
       ];
       addPart('spout', 'Copper Gooseneck Spout', spoutGeoms, 'copper', 'metal', 0.90, 0.20, 13);
 
@@ -400,7 +448,25 @@ export function buildRelic(def: RelicDef): BuiltRelic {
         23
       );
 
-      // 4. Flared Brass-Trimmed Crown Rim
+      // 4. Flared Brass-Trimmed Crown Rim + Dark Ceramic Interior Throat
+      const amphoraThroat = new THREE.Mesh(
+        makeLathe(
+          [
+            [0.27, 1.86],
+            [0.24, 1.56],
+            [0.01, 1.48],
+          ],
+          24
+        ),
+        new THREE.MeshStandardMaterial({
+          color: 0x161c26,
+          metalness: 0.12,
+          roughness: 0.72,
+          side: THREE.DoubleSide,
+        })
+      );
+      group.add(amphoraThroat);
+
       const rimGeoms: THREE.BufferGeometry[] = [
         makeLathe(
           [
@@ -471,6 +537,29 @@ export function buildRelic(def: RelicDef): BuiltRelic {
       const barrel = placeGeom(barrelLathe, [0, 0.94, 0.06], [Math.PI / 2 - 0.14, 0, 0]);
       addPart('barrel', 'Cast Bronze Barrel', [barrel], 'bronze', 'metal', 0.90, 0.22, 33);
 
+      // Dark solid interior bore sleeve so muzzle is never see-through
+      const cannonBore = new THREE.Mesh(
+        placeGeom(
+          makeLathe(
+            [
+              [0.136, 1.07],
+              [0.128, 0.56],
+              [0.01, 0.52],
+            ],
+            24
+          ),
+          [0, 0.94, 0.06],
+          [Math.PI / 2 - 0.14, 0, 0]
+        ),
+        new THREE.MeshStandardMaterial({
+          color: 0x161311,
+          metalness: 0.45,
+          roughness: 0.85,
+          side: THREE.DoubleSide,
+        })
+      );
+      group.add(cannonBore);
+
       // 4. Decorative Brass Reinforcing Bands, Lifting Dolphins & Trunnions
       const bandGeoms: THREE.BufferGeometry[] = [
         placeGeom(new THREE.TorusGeometry(0.325, 0.038, 12, 28), [0, 0.87, -0.42], [-0.14, 0, 0]),
@@ -505,6 +594,22 @@ export function buildRelic(def: RelicDef): BuiltRelic {
         );
       }
       addPart('rim', 'Chrome Rim Barrel', rimGeoms, 'chrome', 'metal', 0.96, 0.12, 42);
+
+      // Solid inner rim liner so looking between spokes never sees through the barrel
+      const innerRimLiner = new THREE.Mesh(
+        placeGeom(
+          new THREE.CylinderGeometry(0.568, 0.568, 0.35, 32, 1, true),
+          [0, 1.12, 0],
+          [Math.PI / 2, 0, 0]
+        ),
+        new THREE.MeshStandardMaterial({
+          color: 0x262a32,
+          metalness: 0.72,
+          roughness: 0.44,
+          side: THREE.BackSide,
+        })
+      );
+      group.add(innerRimLiner);
 
       // 3. 8 Sculpted Rally Alloy Spokes
       const spokeGeoms: THREE.BufferGeometry[] = [];
@@ -702,6 +807,28 @@ export function buildRelic(def: RelicDef): BuiltRelic {
         placeGeom(new THREE.SphereGeometry(0.165, 18, 14), [0, 1.36, 0.16]),
       ];
       addPart('stack', 'Smokestack & Steam Dome', stackGeoms, 'copper', 'metal', 0.90, 0.20, 74);
+
+      // Dark soot-lined smokestack interior flue
+      const stackFlue = new THREE.Mesh(
+        placeGeom(
+          makeLathe(
+            [
+              [0.104, 0.52],
+              [0.088, 0.16],
+              [0.01, 0.14],
+            ],
+            20
+          ),
+          [0, 1.14, 0.72]
+        ),
+        new THREE.MeshStandardMaterial({
+          color: 0x161311,
+          metalness: 0.22,
+          roughness: 0.92,
+          side: THREE.DoubleSide,
+        })
+      );
+      group.add(stackFlue);
 
       // 5. Engineer Cab & Arched Roof
       const cabGeoms: THREE.BufferGeometry[] = [
