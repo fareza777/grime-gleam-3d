@@ -1,10 +1,4 @@
 import * as THREE from 'three';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
 import { FoleyEngine } from '../audio/FoleyEngine';
 import { CleanablePart } from '../graphics/CleanablePart';
 import { ParticleSystem } from '../graphics/ParticleSystem';
@@ -56,11 +50,7 @@ export class GameEngine {
   private canvas: HTMLCanvasElement;
   private renderer: THREE.WebGLRenderer;
   private camera: THREE.PerspectiveCamera;
-  private composer: EffectComposer;
-  private bloomPass: UnrealBloomPass;
-  private fxaaPass: ShaderPass;
-  private finishPass: ShaderPass;
-  private useBloom = true;
+  private isTouchPointer = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 
   private workshop: WorkshopScene;
   private sprayVFX: SprayVFX;
@@ -147,6 +137,7 @@ export class GameEngine {
     relicName: document.getElementById('hud-relic-name')!,
     rushTimer: document.getElementById('hud-rush-timer')!,
     rushTime: document.getElementById('hud-rush-time')!,
+    cleanLabel: document.getElementById('hud-clean-label')!,
     cleanPct: document.getElementById('hud-clean-pct')!,
     progressFill: document.getElementById('hud-progress-fill')!,
     partsDots: document.getElementById('hud-parts-dots')!,
@@ -220,8 +211,8 @@ export class GameEngine {
       powerPreference: 'high-performance',
     });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.enabled = false;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.96;
 
@@ -235,62 +226,8 @@ export class GameEngine {
     this.workshop.scene.add(this.sprayVFX.group);
     this.workshop.scene.add(this.particles.points);
 
-    // 4x Hardware WebGL2 MSAA + Bloom + Filmic Studio Vignette + FXAA
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
     this.renderer.setPixelRatio(dpr);
-    const msaaTarget = new THREE.WebGLRenderTarget(
-      Math.max(1, Math.floor(window.innerWidth * dpr)),
-      Math.max(1, Math.floor(window.innerHeight * dpr)),
-      { type: THREE.HalfFloatType, samples: 4 }
-    );
-    this.composer = new EffectComposer(this.renderer, msaaTarget);
-    this.composer.setPixelRatio(dpr);
-    this.composer.setSize(window.innerWidth, window.innerHeight);
-
-    this.composer.addPass(new RenderPass(this.workshop.scene, this.camera));
-    this.bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(window.innerWidth, window.innerHeight),
-      0.28,
-      0.35,
-      1.2
-    );
-    this.composer.addPass(this.bloomPass);
-    this.composer.addPass(new OutputPass());
-
-    this.finishPass = new ShaderPass({
-      uniforms: {
-        tDiffuse: { value: null },
-        uVignette: { value: 0.22 },
-      },
-      vertexShader: /* glsl */ `
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform sampler2D tDiffuse;
-        uniform float uVignette;
-        varying vec2 vUv;
-        void main() {
-          vec4 tex = texture2D(tDiffuse, vUv);
-          vec2 d = (vUv - 0.5) * vec2(1.18, 1.05);
-          float vig = 1.0 - smoothstep(0.32, 0.92, dot(d, d)) * uVignette;
-          vec3 col = tex.rgb * vig;
-          col = mix(col, col * col * (3.0 - 2.0 * col), 0.14);
-          gl_FragColor = vec4(col, tex.a);
-        }
-      `,
-    });
-    this.composer.addPass(this.finishPass);
-
-    this.fxaaPass = new ShaderPass(FXAAShader);
-    this.fxaaPass.uniforms['resolution'].value.set(
-      1 / Math.max(1, window.innerWidth * dpr),
-      1 / Math.max(1, window.innerHeight * dpr)
-    );
-    this.composer.addPass(this.fxaaPass);
 
     platformBridge.bindAudioLifecycle(
       () => {
@@ -377,15 +314,7 @@ export class GameEngine {
     this.foley.setUserMuted(s.muted);
     this.workshop.setTheme(s.theme);
     this.workshop.setQuality(s.quality, this.renderer);
-    this.useBloom = s.quality === 'high';
-    this.bloomPass.enabled = this.useBloom;
-    const dpr = Math.min(window.devicePixelRatio || 1, this.useBloom ? 2 : 1.35);
-    this.composer.setPixelRatio(dpr);
-    this.composer.setSize(window.innerWidth, window.innerHeight);
-    this.fxaaPass.uniforms['resolution'].value.set(
-      1 / Math.max(1, window.innerWidth * dpr),
-      1 / Math.max(1, window.innerHeight * dpr)
-    );
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
     document.body.classList.toggle('theme-dusk', s.theme === 'dusk');
 
     this.el.settingVolume.value = String(Math.round(s.volume * 100));
@@ -471,6 +400,7 @@ export class GameEngine {
 
     this.el.tierBadge.textContent = `TIER ${def.tier}`;
     this.el.relicName.textContent = rush ? `${def.name} (RUSH)` : def.name;
+    this.el.cleanLabel.textContent = window.innerWidth <= 860 ? def.name : 'RESTORATION';
     this.el.rushTimer.classList.toggle('hidden', !rush);
     this.el.partsDots.innerHTML = this.relicParts
       .map((p) => `<span class="part-dot" data-part="${p.id}"></span>`)
@@ -504,7 +434,9 @@ export class GameEngine {
     this.started = true;
     this.el.titleScreen.classList.add('hidden');
     this.el.hud.classList.remove('hidden');
-    this.el.reticle.classList.remove('hidden');
+    if (!this.isTouchPointer) {
+      this.el.reticle.classList.remove('hidden');
+    }
     this.updateOnboardingBanner();
   }
 
@@ -1049,18 +981,15 @@ export class GameEngine {
 
   private bindEvents(): void {
     window.addEventListener('resize', () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, this.useBloom ? 2 : 1.35);
+      const high = this.save.state.settings.quality === 'high';
+      const dpr = Math.min(window.devicePixelRatio || 1, high ? 1.5 : 1.25);
       this.camera.aspect = window.innerWidth / window.innerHeight;
       this.camera.updateProjectionMatrix();
       this.renderer.setPixelRatio(dpr);
       this.renderer.setSize(window.innerWidth, window.innerHeight);
-      this.composer.setPixelRatio(dpr);
-      this.composer.setSize(window.innerWidth, window.innerHeight);
-      this.bloomPass.setSize(window.innerWidth, window.innerHeight);
-      this.fxaaPass.uniforms['resolution'].value.set(
-        1 / Math.max(1, window.innerWidth * dpr),
-        1 / Math.max(1, window.innerHeight * dpr)
-      );
+      if (this.currentRelicDef) {
+        this.el.cleanLabel.textContent = window.innerWidth <= 860 ? this.currentRelicDef.name : 'RESTORATION';
+      }
     });
 
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -1092,7 +1021,9 @@ export class GameEngine {
         this.isRotatingDrag = true;
         this.lastDragX = e.clientX;
       } else {
+        this.isTouchPointer = e.pointerType === 'touch';
         this.isSpraying = true;
+        this.el.reticle.classList.remove('hidden');
         this.el.reticle.classList.add('spraying');
         this.canvas.setPointerCapture(e.pointerId);
       }
@@ -1134,6 +1065,7 @@ export class GameEngine {
       if (this.activeTouches.size === 0) {
         this.isSpraying = false;
         this.el.reticle.classList.remove('spraying');
+        if (this.isTouchPointer) this.el.reticle.classList.add('hidden');
       }
     });
 
@@ -1143,6 +1075,7 @@ export class GameEngine {
         this.isSpraying = false;
         this.isRotatingDrag = false;
         this.el.reticle.classList.remove('spraying');
+        if (this.isTouchPointer) this.el.reticle.classList.add('hidden');
       }
     });
 
@@ -1413,15 +1346,7 @@ export class GameEngine {
       const q = this.el.settingQuality.value as 'high' | 'balanced';
       this.save.state.settings.quality = q;
       this.workshop.setQuality(q, this.renderer);
-      this.useBloom = q === 'high';
-      this.bloomPass.enabled = this.useBloom;
-      const dpr = Math.min(window.devicePixelRatio || 1, this.useBloom ? 2 : 1.35);
-      this.composer.setPixelRatio(dpr);
-      this.composer.setSize(window.innerWidth, window.innerHeight);
-      this.fxaaPass.uniforms['resolution'].value.set(
-        1 / Math.max(1, window.innerWidth * dpr),
-        1 / Math.max(1, window.innerHeight * dpr)
-      );
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
       this.save.save();
     });
 
@@ -1465,6 +1390,7 @@ export class GameEngine {
 
   private loop = (): void => {
     requestAnimationFrame(this.loop);
+    if (document.hidden) return;
 
     const dt = Math.min(0.05, this.clock.getDelta());
     this.elapsed += dt;
@@ -1514,9 +1440,13 @@ export class GameEngine {
     const preset = CAMERA_PRESETS[this.camPresetIdx];
     const relicRadius = this.currentRelic?.radius ?? 1.1;
     const centerY = this.currentRelic?.centerY ?? 0.9;
-    const sprayZoom = this.isSpraying && this.started && !this.paused ? 0.965 : 1.0;
-    const dist = (relicRadius * 2.48 + 1.1) * preset.distanceMult * this.camDistanceScale * sprayZoom;
-    const parallaxX = this.started ? this.pointerNDC.x * 0.14 : 0;
+    const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    const isPortrait = aspect < 0.85;
+    const portraitDistMult = isPortrait ? Math.min(1.52, 0.86 / Math.max(0.44, aspect)) : 1.0;
+    const sprayZoom = this.isSpraying && this.started && !this.paused ? 0.975 : 1.0;
+    const dist =
+      (relicRadius * 2.48 + 1.1) * preset.distanceMult * portraitDistMult * this.camDistanceScale * sprayZoom;
+    const parallaxX = this.started && !this.isTouchPointer ? this.pointerNDC.x * 0.14 : 0;
     const shakeX = (Math.random() - 0.5) * this.camShake;
     const shakeY = (Math.random() - 0.5) * this.camShake;
 
@@ -1525,7 +1455,7 @@ export class GameEngine {
       centerY + Math.sin(preset.elevation) * dist + shakeY,
       Math.cos(preset.elevation) * dist
     );
-    const desiredLook = new THREE.Vector3(0, centerY - 0.04, 0);
+    const desiredLook = new THREE.Vector3(0, centerY - (isPortrait ? 0.14 : 0.04), 0);
     this.currentCamPos.lerp(desiredCam, Math.min(1, dt * 6));
     this.currentLookAt.lerp(desiredLook, Math.min(1, dt * 6));
     this.camera.position.copy(this.currentCamPos);
@@ -1558,7 +1488,7 @@ export class GameEngine {
     let hitSurfaceType = null;
     let hitNormalWorld: THREE.Vector3 | null = null;
 
-    if (this.started && !this.paused && !this.contractComplete) {
+    if (this.started && !this.paused && !this.contractComplete && (this.isSpraying || !this.isTouchPointer)) {
       this.raycaster.setFromCamera(this.pointerNDC, this.camera);
       const meshes = this.relicParts.map((p) => p.mesh);
       const hits = this.raycaster.intersectObjects(meshes, false);
@@ -1771,6 +1701,6 @@ export class GameEngine {
       }
     }
 
-    this.composer.render();
+    this.renderer.render(this.workshop.scene, this.camera);
   };
 }

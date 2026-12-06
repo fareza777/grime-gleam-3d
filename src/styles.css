@@ -1,7 +1,8 @@
 :root {
-  --bg-card: rgba(255, 251, 244, 0.94);
-  --bg-pill: rgba(255, 251, 244, 0.90);
-  --bg-subtle: rgba(244, 236, 224, 0.92);
+  --bg-card: rgba(255, 251, 244, 0.97);
+  --bg-pill: rgba(255, 251, 244, 0.95);
+  --bg-subtle: rgba(244, 236, 224, 0.95);
+  --ad-banner-height: 0px;
   --border-soft: rgba(120, 92, 56, 0.22);
   --border-strong: rgba(180, 125, 45, 0.45);
   --text-main: #1e293b;
@@ -16,9 +17,9 @@
 }
 
 body.theme-dusk {
-  --bg-card: rgba(24, 30, 42, 0.94);
-  --bg-pill: rgba(26, 33, 47, 0.88);
-  --bg-subtle: rgba(36, 45, 62, 0.92);
+  --bg-card: rgba(24, 30, 42, 0.97);
+  --bg-pill: rgba(26, 33, 47, 0.95);
+  --bg-subtle: rgba(36, 45, 62, 0.95);
   --border-soft: rgba(226, 200, 155, 0.20);
   --border-strong: rgba(245, 158, 11, 0.55);
   --text-main: #f8fafc;
@@ -238,7 +239,6 @@ body.theme-dusk #screen-vignette {
 .title-panel {
   width: min(560px, 94vw);
   background: var(--bg-card);
-  backdrop-filter: blur(12px);
   border: 1.5px solid var(--border-strong);
   border-radius: 26px;
   padding: 22px 26px 20px;
@@ -429,7 +429,6 @@ button {
   padding: 0 13px;
   border-radius: 12px;
   background: var(--bg-pill);
-  backdrop-filter: blur(8px);
   border: 1.5px solid var(--border-soft);
   box-shadow: var(--shadow-pill);
   font-size: 13.5px;
@@ -482,7 +481,6 @@ body.theme-dusk .coin-pill {
 /* Progress Bar Center */
 .hud-progress-wrap {
   background: var(--bg-pill);
-  backdrop-filter: blur(8px);
   border: 1.5px solid var(--border-soft);
   border-radius: 15px;
   padding: 7px 13px 8px;
@@ -592,7 +590,6 @@ body.theme-dusk .coin-pill {
   padding: 10px 16px;
   border-radius: 16px;
   background: var(--bg-card);
-  backdrop-filter: blur(10px);
   border: 1.5px solid var(--border-strong);
   box-shadow: var(--shadow-card);
   font-size: 13px;
@@ -631,7 +628,6 @@ body.theme-dusk .coin-pill {
   padding: 0 10px;
   border-radius: 12px;
   background: var(--bg-pill);
-  backdrop-filter: blur(8px);
   border: 1.5px solid var(--border-soft);
   color: var(--text-main);
   font-weight: 800;
@@ -678,7 +674,6 @@ body.theme-dusk .coin-pill {
   top: 66px;
   width: 178px;
   background: var(--bg-pill);
-  backdrop-filter: blur(8px);
   border: 1.5px solid var(--border-soft);
   border-radius: 14px;
   padding: 9px 11px;
@@ -830,7 +825,6 @@ body.theme-dusk .part-row.done .part-row-head {
   display: flex;
   gap: 6px;
   background: var(--bg-pill);
-  backdrop-filter: blur(8px);
   border: 1.5px solid var(--border-soft);
   border-radius: 15px;
   padding: 6px;
@@ -863,7 +857,6 @@ body.theme-dusk .part-row.done .part-row-head {
   display: flex;
   gap: 8px;
   background: var(--bg-pill);
-  backdrop-filter: blur(8px);
   border: 1.5px solid var(--border-soft);
   border-radius: 18px;
   padding: 7px;
@@ -948,7 +941,6 @@ body.theme-dusk .part-row.done .part-row-head {
   padding: 0 16px;
   border-radius: 15px;
   background: var(--bg-pill);
-  backdrop-filter: blur(8px);
   border: 2px solid rgba(217, 119, 6, 0.45);
   color: var(--accent-amber-dark);
   font-weight: 900;
@@ -980,8 +972,7 @@ body.theme-dusk .radar-btn {
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: rgba(15, 23, 42, 0.48);
-  backdrop-filter: blur(6px);
+  background: rgba(15, 23, 42, 0.56);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1783,28 +1774,261 @@ body.theme-dusk .offline-amount-box {
   font-size: 12.5px;
 }
 
-/* AdMob Adaptive Banner & Android Navigation Safe-Area Padding (Policy Compliant!) */
+/* AdMob Banner & Portrait Mobile Layout (Policy Compliant, Zero Overlap, Zero Clipping!) */
 .hud-bottom {
-  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(12px + var(--ad-banner-height, 0px));
 }
 
 body.has-ad-banner .hud-bottom {
-  bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(10px + var(--ad-banner-height, 58px));
 }
 
 body.has-ad-banner .onboarding-toast {
-  bottom: calc(152px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(126px + var(--ad-banner-height, 58px));
 }
 
 body.has-ad-banner #title-screen {
-  padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(16px + var(--ad-banner-height, 58px));
 }
 
-@media (max-width: 600px) {
+body.has-ad-banner .inspect-bar {
+  bottom: calc(14px + var(--ad-banner-height, 58px));
+}
+
+@media (max-width: 680px) {
+  .hud-top {
+    top: 8px;
+    left: 10px;
+    right: 10px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      'left right'
+      'progress progress';
+    gap: 7px 6px;
+    align-items: center;
+  }
+
+  .hud-left {
+    grid-area: left;
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+
+  .hud-right {
+    grid-area: right;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: 5px;
+  }
+
+  .hud-progress-wrap {
+    grid-area: progress;
+    padding: 6px 11px 7px;
+    border-radius: 13px;
+  }
+
+  .progress-header {
+    font-size: 11px;
+    margin-bottom: 4px;
+  }
+
+  .progress-header strong {
+    font-size: 13.5px;
+  }
+
+  .progress-track {
+    height: 8px;
+  }
+
+  .parts-dots {
+    margin-top: 5px;
+  }
+
+  .pill {
+    height: 34px;
+    padding: 0 9px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    gap: 5px;
+  }
+
+  .icon-btn {
+    height: 34px;
+    min-width: 34px;
+    width: 34px;
+    padding: 0;
+    border-radius: 10px;
+    font-size: 14px;
+  }
+
+  .icon-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .boost-pill,
+  .surge-active-pill {
+    top: 106px;
+    right: 10px;
+    padding: 6px 11px;
+    font-size: 11.5px;
+    border-radius: 11px;
+  }
+
+  .hud-bottom {
+    left: 10px;
+    right: 10px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      'turn radar'
+      'tools tools';
+    align-items: center;
+    gap: 7px;
+  }
+
+  .turntable-dock {
+    grid-area: turn;
+    justify-self: start;
+    padding: 4px;
+    gap: 4px;
+    border-radius: 12px;
+  }
+
+  .turn-btn {
+    width: 36px;
+    height: 34px;
+    font-size: 14px;
+    border-radius: 9px;
+  }
+
+  .radar-btn {
+    grid-area: radar;
+    justify-self: end;
+    height: 42px;
+    padding: 0 13px;
+    font-size: 11.5px;
+    border-radius: 12px;
+    gap: 5px;
+  }
+
+  .radar-icon {
+    font-size: 15px;
+  }
+
+  .tools-dock {
+    grid-area: tools;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    padding: 5px;
+    border-radius: 14px;
+    width: 100%;
+  }
+
+  .tool-btn {
+    min-width: 0;
+    width: 100%;
+    height: 52px;
+    padding: 4px 2px;
+    border-radius: 10px;
+    gap: 2px;
+  }
+
+  .tool-key {
+    display: none;
+  }
+
+  .tool-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .tool-name {
+    font-size: 9.5px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .onboarding-toast {
+    bottom: calc(118px + var(--ad-banner-height, 0px));
+    max-width: calc(100vw - 20px);
+    padding: 7px 11px;
+    border-radius: 13px;
+    gap: 8px;
+  }
+
+  .onboarding-text strong {
+    font-size: 11.5px;
+  }
+
+  .onboarding-text span {
+    font-size: 11px;
+  }
+
+  .title-panel {
+    width: 94vw;
+    padding: 18px 16px 16px;
+    border-radius: 22px;
+  }
+
+  .game-logo {
+    font-size: 30px;
+  }
+
+  .game-tagline {
+    font-size: 13px;
+    margin: 6px auto 12px;
+  }
+
+  .btn-hero {
+    padding: 13px 26px;
+    font-size: 15px;
+    width: 100%;
+  }
+
+  .title-quick-row {
+    margin-top: 11px;
+    padding-top: 10px;
+    gap: 6px;
+  }
+
+  .quick-chip {
+    padding: 6px 9px;
+    font-size: 11.5px;
+  }
+
+  .modal-card {
+    width: 94vw;
+    max-height: 86vh;
+    padding: 16px 16px;
+    border-radius: 20px;
+  }
+
+  .modal-header h2 {
+    font-size: 19px;
+  }
+
   .daily-grid {
     grid-template-columns: repeat(2, 1fr);
   }
+
   .daily-cell.day7 {
     grid-column: span 2;
+  }
+
+  .noads-card {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+    padding: 11px 12px;
+  }
+
+  .inspect-bar {
+    width: 92vw;
+    justify-content: space-between;
+    padding: 8px 12px;
+    font-size: 12px;
   }
 }

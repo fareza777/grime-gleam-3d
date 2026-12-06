@@ -295,7 +295,7 @@ export function createDefaultSave(): SaveState {
       volume: 0.8,
       muted: false,
       theme: 'light', // F7 Developer Standard: Default Light Mode with Theme Settings
-      quality: 'high',
+      quality: 'balanced', // Mobile-optimized smooth 60 FPS default
     },
   };
 }

@@ -121,6 +121,7 @@ export class CleanablePart {
   private wetBytes = new Uint8Array(WET_RES * WET_RES);
   private wetTexture: THREE.DataTexture;
   private anyWet = false;
+  private wetSyncAccum = 0;
   private uniforms: CustomUniforms;
   private uvScaleFactor = 1.0;
 
@@ -308,6 +309,7 @@ export class CleanablePart {
     let dirtRemoved = 0;
     let rustHit = false;
     let polishedAmt = 0;
+    const bytes = this.maskBytes;
 
     for (let y = minY; y <= maxY; y++) {
       const dy = y - cy;
@@ -343,6 +345,10 @@ export class CleanablePart {
             this.mud[idx] = newMud;
             this.rust[idx] = newRust;
             this.foam[idx] = newFoam;
+            const o = idx * 4;
+            bytes[o] = (newMud * 255) | 0;
+            bytes[o + 1] = (newRust * 255) | 0;
+            bytes[o + 2] = (newFoam * 255) | 0;
             const dSum = (deltaM + deltaR * 1.35) * w;
             this.currentDirtSum = Math.max(0, this.currentDirtSum - dSum);
             dirtRemoved += deltaM + deltaR * 1.35;
@@ -362,6 +368,10 @@ export class CleanablePart {
             this.mud[idx] = newMud;
             this.rust[idx] = newRust;
             this.foam[idx] = newFoam;
+            const o = idx * 4;
+            bytes[o] = (newMud * 255) | 0;
+            bytes[o + 1] = (newRust * 255) | 0;
+            bytes[o + 2] = (newFoam * 255) | 0;
             const dSum = (deltaM + deltaR * 1.35) * w;
             this.currentDirtSum = Math.max(0, this.currentDirtSum - dSum);
             dirtRemoved += deltaM + deltaR * 1.35;
@@ -380,6 +390,10 @@ export class CleanablePart {
             this.mud[idx] = newMud;
             this.rust[idx] = newRust;
             this.foam[idx] = newFoam;
+            const o = idx * 4;
+            bytes[o] = (newMud * 255) | 0;
+            bytes[o + 1] = (newRust * 255) | 0;
+            bytes[o + 2] = (newFoam * 255) | 0;
             const dSum = (deltaM + deltaR * 1.35) * w;
             this.currentDirtSum = Math.max(0, this.currentDirtSum - dSum);
             dirtRemoved += deltaM + deltaR * 1.35;
@@ -393,6 +407,9 @@ export class CleanablePart {
             if (dRaw > 0) {
               this.mud[idx] = newMud;
               this.rust[idx] = newRust;
+              const o = idx * 4;
+              bytes[o] = (newMud * 255) | 0;
+              bytes[o + 1] = (newRust * 255) | 0;
               this.currentDirtSum = Math.max(0, this.currentDirtSum - dRaw * w);
               dirtRemoved += dRaw;
             }
@@ -400,6 +417,7 @@ export class CleanablePart {
             const newP = Math.min(1, prevP + strength * 7.2);
             if (newP > prevP) {
               this.polish[idx] = newP;
+              bytes[idx * 4 + 3] = (newP * 255) | 0;
               this.polishSum += (newP - prevP) * w;
               polishedAmt += newP - prevP;
               this.dirtyVisual = true;
@@ -450,8 +468,12 @@ export class CleanablePart {
 
   private updateWetness(dt: number): void {
     if (!this.anyWet) return;
+    this.wetSyncAccum += dt;
+    if (this.wetSyncAccum < 0.05) return; // 20Hz smooth drying saves 3x texture upload on mobile
+    const stepDt = this.wetSyncAccum;
+    this.wetSyncAccum = 0;
     let still = false;
-    const decay = dt * WET_DRY_RATE;
+    const decay = stepDt * WET_DRY_RATE;
     for (let i = 0; i < this.wet.length; i++) {
       const w = this.wet[i];
       if (w <= 0) {
@@ -460,7 +482,7 @@ export class CleanablePart {
       }
       const nw = Math.max(0, w - decay);
       this.wet[i] = nw;
-      this.wetBytes[i] = nw * 255;
+      this.wetBytes[i] = (nw * 255) | 0;
       if (nw > 0) still = true;
     }
     this.anyWet = still;
@@ -487,6 +509,7 @@ export class CleanablePart {
     if (this.hasActiveFoam) {
       let anyLeft = false;
       const total = GRID_RES * GRID_RES;
+      const bytes = this.maskBytes;
       for (let i = 0; i < total; i++) {
         const f = this.foam[i];
         if (f > 0.005) {
@@ -497,6 +520,9 @@ export class CleanablePart {
           }
           const nf = Math.max(0, f - dt * 0.05);
           this.foam[i] = nf;
+          const o = i * 4;
+          bytes[o + 1] = (this.rust[i] * 255) | 0;
+          bytes[o + 2] = (nf * 255) | 0;
           if (nf > 0.005) anyLeft = true;
           this.dirtyVisual = true;
         }
@@ -528,7 +554,7 @@ export class CleanablePart {
     this.uniforms.uTime.value = elapsed;
 
     if (this.dirtyVisual) {
-      this.syncTexture();
+      this.maskTexture.needsUpdate = true;
       this.dirtyVisual = false;
     }
   }

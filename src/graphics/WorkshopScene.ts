@@ -121,18 +121,17 @@ export class WorkshopScene {
 
     this.sunLight = new THREE.DirectionalLight(THEMES.light.sunColor, THEMES.light.sun);
     this.sunLight.position.set(4.8, 7.6, 4.6);
-    this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.set(2048, 2048);
+    this.sunLight.castShadow = false;
+    this.sunLight.shadow.mapSize.set(1024, 1024);
     this.sunLight.shadow.camera.near = 1;
-    this.sunLight.shadow.camera.far = 22;
-    const d = 3.4;
+    this.sunLight.shadow.camera.far = 20;
+    const d = 3.2;
     this.sunLight.shadow.camera.left = -d;
     this.sunLight.shadow.camera.right = d;
     this.sunLight.shadow.camera.top = d;
     this.sunLight.shadow.camera.bottom = -d;
-    this.sunLight.shadow.bias = -0.0004;
-    this.sunLight.shadow.normalBias = 0.02;
-    this.sunLight.shadow.radius = 3;
+    this.sunLight.shadow.bias = -0.0005;
+    this.sunLight.shadow.normalBias = 0.025;
     this.scene.add(this.sunLight);
 
     this.rimLight = new THREE.DirectionalLight('#bfe3ff', 0.7);
@@ -173,7 +172,7 @@ export class WorkshopScene {
     // Spray water pools on the turntable platter and slowly dries
     this.puddle = createWaterSurface('#22323c', true);
     this.puddle.uniforms.uRadius.value = 1.44;
-    const puddleMesh = new THREE.Mesh(new THREE.CircleGeometry(1.44, 64), this.puddle.material);
+    const puddleMesh = new THREE.Mesh(new THREE.CircleGeometry(1.44, 36), this.puddle.material);
     puddleMesh.rotation.x = -Math.PI / 2;
     puddleMesh.position.y = 0.004;
     puddleMesh.renderOrder = 1;
@@ -304,7 +303,7 @@ export class WorkshopScene {
 
     // Rotating machined steel turntable (y = 0 is top surface)
     const turntableGroup = new THREE.Group();
-    const platter = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.54, 0.14, 64), steelMat);
+    const platter = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.54, 0.14, 40), steelMat);
     platter.position.y = -0.07;
     platter.receiveShadow = true;
     platter.castShadow = true;
@@ -383,7 +382,8 @@ export class WorkshopScene {
   public setQuality(quality: 'high' | 'balanced', renderer: THREE.WebGLRenderer): void {
     const high = quality === 'high';
     this.sunLight.castShadow = high;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, high ? 2 : 1.35));
+    renderer.shadowMap.enabled = high;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, high ? 1.5 : 1.25));
   }
 
   public updateEnvironment(dt: number, elapsed: number): void {

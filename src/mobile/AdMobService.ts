@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import {
   AdMob,
+  BannerAdPluginEvents,
   BannerAdPosition,
   BannerAdSize,
   InterstitialAdPluginEvents,
@@ -61,14 +62,21 @@ class AdMobService {
     }
 
     try {
+      await AdMob.addListener(BannerAdPluginEvents.SizeChanged, (info) => {
+        if (info && info.height > 0) {
+          document.documentElement.style.setProperty('--ad-banner-height', `${info.height + 6}px`);
+        }
+      });
+
       await AdMob.showBanner({
         adId: PLAYSTORE_CONFIG.admob.bannerId,
-        adSize: BannerAdSize.ADAPTIVE_BANNER,
+        adSize: BannerAdSize.BANNER,
         position: BannerAdPosition.BOTTOM_CENTER,
         margin: 0,
         isTesting: PLAYSTORE_CONFIG.admob.initializeForTesting,
       });
       this.bannerVisible = true;
+      document.documentElement.style.setProperty('--ad-banner-height', '58px');
       document.body.classList.add('has-ad-banner');
     } catch {
       this.bannerVisible = false;

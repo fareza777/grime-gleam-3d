@@ -25,8 +25,8 @@ class PlatformBridge {
 
     try {
       await StatusBar.setOverlaysWebView({ overlay: false });
-      await StatusBar.setStyle({ style: Style.Dark });
-      await StatusBar.setBackgroundColor({ color: '#07060C' });
+      await StatusBar.setStyle({ style: Style.Light });
+      await StatusBar.setBackgroundColor({ color: '#F5EFE4' });
     } catch {
       // ignore
     }
