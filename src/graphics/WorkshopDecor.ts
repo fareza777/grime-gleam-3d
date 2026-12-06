@@ -272,10 +272,10 @@ export class WorkshopDecor {
     near.add(new THREE.ConeGeometry(0.15, 0.1, 18), brass, [-2.42, 1.92, -3.9]);
     near.add(new THREE.CylinderGeometry(0.012, 0.025, 0.42, 8), brass, [-2.28, 2.0, -3.9], [0, 0, -1.0]);
 
-    // ---- Pegboard with hanging tools (left wall, below the shelf)
+    // ---- Pegboard with hanging tools (left wall, cleanly clear of wall & shadow decal)
     const pegMat = new THREE.MeshStandardMaterial({ map: pegboardTexture(), roughness: 0.85, metalness: 0 });
     const peg = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.15, 0.04), pegMat);
-    peg.position.set(-2.45, 0.55, -4.17);
+    peg.position.set(-2.45, 0.55, -4.14);
     peg.receiveShadow = true;
     scene.add(peg);
     far.add(new THREE.BoxGeometry(2.5, 0.06, 0.06), wood, [-2.45, 1.14, -4.15]);

@@ -31,8 +31,8 @@ const CAMERA_PRESETS: CameraPreset[] = [
 const ONBOARD_SLIDES = [
   {
     icon: '💧',
-    title: 'Power-Wash Antique Relics',
-    body: 'Touch and drag with one finger to blast away mud, harbor soot, and grime. Watch gleaming brass, crimson enamel, and glazed cobalt ceramic emerge in real-time 3D.',
+    title: 'Steer the Spray Nozzle',
+    body: 'Hold and slide your thumb anywhere on the lower screen to steer the pressure-washer hose like a smooth trackpad—your finger never blocks your view of the relic!',
   },
   {
     icon: '🫧',
@@ -89,10 +89,12 @@ export class GameEngine {
   private camShake = 0;
 
   private pointerNDC = new THREE.Vector2(0, 0);
-  private pointerScreen = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.5 };
+  private pointerScreen = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.45 };
   private isSpraying = false;
   private isRotatingDrag = false;
   private lastDragX = 0;
+  private lastTouchX = 0;
+  private lastTouchY = 0;
   private activeTouches = new Map<number, number>();
   private lastPinchCenterX = 0;
   private keysDown = new Set<string>();
@@ -209,7 +211,7 @@ export class GameEngine {
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
-      precision: 'mediump',
+      precision: 'highp',
       powerPreference: 'high-performance',
     });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -425,8 +427,14 @@ export class GameEngine {
     this.updateBoostVisibility();
     this.syncToolDock();
     this.syncHudProgress(true);
+    this.centerReticleOnRelic();
     this.updateOnboardingBanner();
     this.save.save();
+  }
+
+  private centerReticleOnRelic(): void {
+    const isPortrait = window.innerHeight > window.innerWidth;
+    this.setAimScreenPos(window.innerWidth * 0.5, window.innerHeight * (isPortrait ? 0.43 : 0.48));
   }
 
   private startWorkshop(): void {
@@ -436,9 +444,8 @@ export class GameEngine {
     this.started = true;
     this.el.titleScreen.classList.add('hidden');
     this.el.hud.classList.remove('hidden');
-    if (!this.isTouchPointer) {
-      this.el.reticle.classList.remove('hidden');
-    }
+    this.centerReticleOnRelic();
+    this.el.reticle.classList.remove('hidden');
     this.updateOnboardingBanner();
   }
 
@@ -526,7 +533,7 @@ export class GameEngine {
     if (!this.save.state.onboardingDone && this.currentRelicDef.index === 0) {
       if (totalClean < 0.08) {
         this.onboardStep = 1;
-        this.showToast('HOLD & DRAG', 'Drag on the relic to wash away mud.');
+        this.showToast('STEER THE HOSE', 'Hold & slide your thumb below to aim—no finger in the way!');
         return;
       }
       if (!this.hasRotatedOnce && totalClean < 0.72) {
@@ -980,6 +987,7 @@ export class GameEngine {
       this.camera.updateProjectionMatrix();
       this.renderer.setPixelRatio(dpr);
       this.renderer.setSize(window.innerWidth, window.innerHeight);
+      this.setAimScreenPos(this.pointerScreen.x, this.pointerScreen.y);
       if (this.currentRelicDef) {
         const showRelicInProgress = window.innerWidth <= 860 || window.innerHeight <= 540;
         this.el.cleanLabel.textContent = showRelicInProgress ? this.currentRelicDef.name : 'RESTORATION';
@@ -994,13 +1002,12 @@ export class GameEngine {
 
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
-    // Unified Pointer Events + 2-Finger Touch Turntable Rotation!
+    // Unified Pointer Events: Relative Nozzle Trackpad on Touch (thumb steers hose from below!) + 2-Finger Rotate + 1:1 Mouse
     this.canvas.addEventListener('pointerdown', (e) => {
       if (!this.started || this.paused) return;
       this.foley.unlock();
       this.activeTouches.set(e.pointerId, e.clientX);
       this.isTouchPointer = e.pointerType === 'touch';
-      this.updatePointerCoords(e.clientX, e.clientY, this.isTouchPointer);
 
       if (this.contractComplete) {
         if (this.inspectingMasterpiece) {
@@ -1028,7 +1035,14 @@ export class GameEngine {
         this.el.reticle.classList.remove('hidden');
         this.el.reticle.classList.add('spraying');
         if (this.isTouchPointer) {
+          // Relative nozzle trackpad: keep crosshair right on the relic while thumb rests comfortably anywhere below!
+          this.lastTouchX = e.clientX;
+          this.lastTouchY = e.clientY;
+          this.el.thumbGuide.style.left = `${e.clientX}px`;
+          this.el.thumbGuide.style.top = `${e.clientY}px`;
           this.el.thumbGuide.classList.remove('hidden');
+        } else {
+          this.setAimScreenPos(e.clientX, e.clientY);
         }
         this.canvas.setPointerCapture(e.pointerId);
       }
@@ -1040,7 +1054,6 @@ export class GameEngine {
       }
       const isTouch = e.pointerType === 'touch';
       if (isTouch) this.isTouchPointer = true;
-      this.updatePointerCoords(e.clientX, e.clientY, isTouch);
 
       if (this.activeTouches.size >= 2 && this.isRotatingDrag) {
         const xs = Array.from(this.activeTouches.values());
@@ -1059,6 +1072,25 @@ export class GameEngine {
         this.turntableAngle += dx * 0.011;
         this.turntableTargetVel = Math.max(-5.5, Math.min(5.5, dx * 0.24));
         this.hasRotatedOnce = true;
+        return;
+      }
+
+      if (isTouch) {
+        if (!this.isSpraying) return;
+        const dx = e.clientX - this.lastTouchX;
+        const dy = e.clientY - this.lastTouchY;
+        this.lastTouchX = e.clientX;
+        this.lastTouchY = e.clientY;
+        // Ergonomic 1.55x relative sensitivity so gentle thumb sweeps reach the entire 3D relic effortlessly
+        const sensitivity = 1.55;
+        this.setAimScreenPos(
+          this.pointerScreen.x + dx * sensitivity,
+          this.pointerScreen.y + dy * sensitivity
+        );
+        this.el.thumbGuide.style.left = `${e.clientX}px`;
+        this.el.thumbGuide.style.top = `${e.clientY}px`;
+      } else {
+        this.setAimScreenPos(e.clientX, e.clientY);
       }
     });
 
@@ -1073,7 +1105,6 @@ export class GameEngine {
         this.isSpraying = false;
         this.el.reticle.classList.remove('spraying');
         this.el.thumbGuide.classList.add('hidden');
-        if (this.isTouchPointer) this.el.reticle.classList.add('hidden');
       }
     });
 
@@ -1084,7 +1115,6 @@ export class GameEngine {
         this.isRotatingDrag = false;
         this.el.reticle.classList.remove('spraying');
         this.el.thumbGuide.classList.add('hidden');
-        if (this.isTouchPointer) this.el.reticle.classList.add('hidden');
       }
     });
 
@@ -1388,26 +1418,21 @@ export class GameEngine {
     this.foley.playClick();
   }
 
-  private updatePointerCoords(clientX: number, clientY: number, isTouch = false): void {
-    // Ergonomic upward touch aim offset so your fingertip NEVER blocks the dirt spot being sprayed!
-    const isLandscapePhone = window.innerWidth > window.innerHeight && window.innerHeight <= 540;
-    const touchLift = isTouch ? (isLandscapePhone ? 44 : 58) : 0;
-    const aimX = clientX;
-    const aimY = isTouch ? Math.max(20, clientY - touchLift) : clientY;
+  private setAimScreenPos(x: number, y: number): void {
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
+    const padX = Math.min(28, w * 0.06);
+    const padTop = Math.min(52, h * 0.10);
+    const padBot = Math.min(96, h * 0.16);
+    const aimX = Math.max(padX, Math.min(w - padX, x));
+    const aimY = Math.max(padTop, Math.min(h - padBot, y));
 
     this.pointerScreen.x = aimX;
     this.pointerScreen.y = aimY;
-    this.pointerNDC.x = (aimX / Math.max(1, window.innerWidth)) * 2 - 1;
-    this.pointerNDC.y = -(aimY / Math.max(1, window.innerHeight)) * 2 + 1;
+    this.pointerNDC.x = (aimX / w) * 2 - 1;
+    this.pointerNDC.y = -(aimY / h) * 2 + 1;
     this.el.reticle.style.left = `${aimX}px`;
     this.el.reticle.style.top = `${aimY}px`;
-
-    if (isTouch) {
-      const actualLift = Math.max(12, clientY - aimY);
-      this.el.thumbGuide.style.left = `${clientX}px`;
-      this.el.thumbGuide.style.top = `${aimY}px`;
-      this.el.thumbGuide.style.height = `${actualLift}px`;
-    }
   }
 
   private loop = (): void => {

@@ -22,12 +22,12 @@ interface ThemeLook {
 
 const THEMES: Record<'light' | 'dusk', ThemeLook> = {
   light: {
-    skyTop: '#7cb1d4', skyMid: '#f2e6cf', skyBottom: '#cba979', fog: '#e6d3b2', fogDensity: 0.009,
-    sun: 2.95, sunColor: '#ffe5b8', hemi: 0.58, lamp: 0, env: 0.85, exposure: 1.0,
+    skyTop: '#7cb1d4', skyMid: '#f4e9d4', skyBottom: '#d0b082', fog: '#ead8b8', fogDensity: 0.008,
+    sun: 3.1, sunColor: '#ffe8bf', hemi: 0.68, lamp: 0, env: 0.92, exposure: 1.02,
   },
   dusk: {
-    skyTop: '#0d1626', skyMid: '#1d2d46', skyBottom: '#151210', fog: '#161f2e', fogDensity: 0.028,
-    sun: 2.1, sunColor: '#ffbe7b', hemi: 0.34, lamp: 0, env: 0.55, exposure: 1.06,
+    skyTop: '#0d1626', skyMid: '#1d2d46', skyBottom: '#151210', fog: '#161f2e', fogDensity: 0.025,
+    sun: 2.35, sunColor: '#ffc488', hemi: 0.42, lamp: 0, env: 0.62, exposure: 1.08,
   },
 };
 

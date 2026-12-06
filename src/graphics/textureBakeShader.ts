@@ -130,10 +130,8 @@ export const BAKE_FRAGMENT = /* glsl */ `
     float s2 = step(abs(v - 0.805), 0.004) + step(abs(v - 0.195), 0.004);
     if (s1 > 0.0) { col = uC; hgt += 0.18; }
     else if (s2 > 0.0) { col = uD; hgt += 0.1; }
-    float chip = smoothstep(0.74, 0.77, fbm(uv, vec2(8.0), 3));
-    col = mix(col, vec3(0.17, 0.165, 0.17), chip);
-    hgt -= chip * 0.3;
-    rgh = 0.55 + chip * 0.45 + (1.0 - cloud) * 0.08;
+    // Clean gleaming kiln-fired enamel (no confusing dark charcoal chip stains!)
+    rgh = 0.44 + (1.0 - cloud) * 0.08;
   }
 
   void ceramic(vec2 uv) {

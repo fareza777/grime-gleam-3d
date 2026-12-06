@@ -104,30 +104,36 @@ function playSplashSequence(onComplete: () => void): void {
 }
 
 function bootstrap(): void {
-  const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
-  const engine = new GameEngine(canvas);
+  const bar = document.getElementById('loading-bar-fill')!;
+  // Immediately kick off smooth visual progress so Splash #1 NEVER appears frozen while WebGL warms up!
+  requestAnimationFrame(() => {
+    bar.style.width = '58%';
+    setTimeout(() => {
+      const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
+      const engine = new GameEngine(canvas);
 
-  // Start dual splash sequence IMMEDIATELY while native save & AdMob initialize asynchronously in background!
-  const initPromise = (async () => {
-    try {
-      await engine.hydrateNativeSave();
-    } catch {
-      // ignore
-    }
-    try {
-      await Promise.race([
-        platformBridge.init(engine.isAdsRemoved()),
-        new Promise<void>((resolve) => setTimeout(resolve, 2500)),
-      ]);
-    } catch {
-      // ignore
-    }
-  })();
+      const initPromise = (async () => {
+        try {
+          await engine.hydrateNativeSave();
+        } catch {
+          // ignore
+        }
+        try {
+          await Promise.race([
+            platformBridge.init(engine.isAdsRemoved()),
+            new Promise<void>((resolve) => setTimeout(resolve, 2500)),
+          ]);
+        } catch {
+          // ignore
+        }
+      })();
 
-  playSplashSequence(() => {
-    void initPromise.finally(() => {
-      engine.onSplashFinished();
-    });
+      playSplashSequence(() => {
+        void initPromise.finally(() => {
+          engine.onSplashFinished();
+        });
+      });
+    }, 60);
   });
 }
 

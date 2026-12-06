@@ -128,8 +128,14 @@ export const DIRT_NORMAL_FRAGMENT = /* glsl */ `
     vec3 ggDPosX = dFdx(vViewPosition);
     vec3 ggDPosY = dFdy(vViewPosition);
     vec3 ggSurfGrad = cross(ggDPosY, normal) * dFdx(ggReliefH) + cross(normal, ggDPosX) * dFdy(ggReliefH);
-    float ggInvDet = 1.0 / max(1e-5, abs(dot(ggDPosX, cross(ggDPosY, normal))));
-    normal = normalize(normal - ggSurfGrad * ggInvDet * 0.05);
+    float ggDet = abs(dot(ggDPosX, cross(ggDPosY, normal)));
+    if (ggDet > 1e-4) {
+      vec3 ggPerturbed = normal - clamp(ggSurfGrad * (0.045 / ggDet), vec3(-0.65), vec3(0.65));
+      float ggLen = length(ggPerturbed);
+      if (ggLen > 1e-4) {
+        normal = ggPerturbed / ggLen;
+      }
+    }
   }
 `;
 
