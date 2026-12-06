@@ -121,10 +121,12 @@ function bake(style: MaterialStyle, recipe: Recipe): PBRTextureSet {
   setRaw(u.uD.value, c[3]);
 
   const prevTarget = renderer.getRenderTarget();
-  const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const maxAniso = Math.min(2, renderer.capabilities.getMaxAnisotropy());
 
   const makeTarget = (channel: number): THREE.Texture => {
-    const rt = new THREE.WebGLRenderTarget(recipe.size, recipe.size, {
+    // Cap mobile GPU texture resolution (512px color, 256px bump/roughness) for 4x lower VRAM & bandwidth
+    const texSize = channel === 0 ? Math.min(512, recipe.size) : Math.min(256, recipe.size);
+    const rt = new THREE.WebGLRenderTarget(texSize, texSize, {
       depthBuffer: false,
       generateMipmaps: true,
       minFilter: THREE.LinearMipmapLinearFilter,

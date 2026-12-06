@@ -208,6 +208,7 @@ export class GameEngine {
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
+      precision: 'mediump',
       powerPreference: 'high-performance',
     });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -226,7 +227,7 @@ export class GameEngine {
     this.workshop.scene.add(this.sprayVFX.group);
     this.workshop.scene.add(this.particles.points);
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.0);
     this.renderer.setPixelRatio(dpr);
 
     platformBridge.bindAudioLifecycle(
@@ -973,7 +974,7 @@ export class GameEngine {
   private bindEvents(): void {
     const onResize = () => {
       const high = this.save.state.settings.quality === 'high';
-      const dpr = Math.min(window.devicePixelRatio || 1, high ? 1.5 : 1.25);
+      const dpr = Math.min(window.devicePixelRatio || 1, high ? 1.25 : 1.0);
       this.camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
       this.camera.updateProjectionMatrix();
       this.renderer.setPixelRatio(dpr);
@@ -1444,7 +1445,7 @@ export class GameEngine {
     const orientationDistMult = isPortrait
       ? Math.min(1.56, 0.88 / Math.max(0.44, aspect))
       : isCompactLandscape
-      ? 1.16
+      ? 1.32
       : 1.0;
     const sprayZoom = this.isSpraying && this.started && !this.paused ? 0.975 : 1.0;
     const dist =
@@ -1458,7 +1459,7 @@ export class GameEngine {
       centerY + Math.sin(preset.elevation) * dist + shakeY,
       Math.cos(preset.elevation) * dist
     );
-    const lookOffsetY = isPortrait ? -0.18 : isCompactLandscape ? -0.12 : -0.04;
+    const lookOffsetY = isPortrait ? -0.18 : isCompactLandscape ? -0.22 : -0.04;
     const desiredLook = new THREE.Vector3(0, centerY + lookOffsetY, 0);
     this.currentCamPos.lerp(desiredCam, Math.min(1, dt * 6));
     this.currentLookAt.lerp(desiredLook, Math.min(1, dt * 6));

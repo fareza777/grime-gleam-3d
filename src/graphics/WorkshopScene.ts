@@ -23,11 +23,11 @@ interface ThemeLook {
 const THEMES: Record<'light' | 'dusk', ThemeLook> = {
   light: {
     skyTop: '#7cb1d4', skyMid: '#f2e6cf', skyBottom: '#cba979', fog: '#e6d3b2', fogDensity: 0.009,
-    sun: 2.55, sunColor: '#ffe2ad', hemi: 0.36, lamp: 1.35, env: 0.68, exposure: 0.98,
+    sun: 2.95, sunColor: '#ffe5b8', hemi: 0.58, lamp: 0, env: 0.85, exposure: 1.0,
   },
   dusk: {
     skyTop: '#0d1626', skyMid: '#1d2d46', skyBottom: '#151210', fog: '#161f2e', fogDensity: 0.028,
-    sun: 0.62, sunColor: '#ffba7c', hemi: 0.18, lamp: 7.5, env: 0.36, exposure: 1.04,
+    sun: 2.1, sunColor: '#ffbe7b', hemi: 0.34, lamp: 0, env: 0.55, exposure: 1.06,
   },
 };
 
@@ -58,6 +58,7 @@ export class WorkshopScene {
   private readonly decor: WorkshopDecor;
   private readonly nozzle: NozzleRig;
   private readonly puddle: WaterSurface;
+  private readonly puddleMesh: THREE.Mesh;
   private readonly relicShadow: THREE.Mesh;
   private readonly relicShadowMat: THREE.MeshBasicMaterial;
   private readonly gaugeNeedle: THREE.Mesh;
@@ -65,10 +66,8 @@ export class WorkshopScene {
   private needleVel = 0;
 
   private readonly sunLight: THREE.DirectionalLight;
-  private readonly heroSpot: THREE.SpotLight;
   private readonly hemiLight: THREE.HemisphereLight;
   private readonly rimLight: THREE.DirectionalLight;
-  private readonly lampLight: THREE.PointLight;
   private readonly skyMat: THREE.ShaderMaterial;
   private renderer: THREE.WebGLRenderer;
 
@@ -134,19 +133,9 @@ export class WorkshopScene {
     this.sunLight.shadow.normalBias = 0.025;
     this.scene.add(this.sunLight);
 
-    this.rimLight = new THREE.DirectionalLight('#bfe3ff', 0.7);
+    this.rimLight = new THREE.DirectionalLight('#bfe3ff', 0.85);
     this.rimLight.position.set(-4.6, 3.6, -4.4);
     this.scene.add(this.rimLight);
-
-    this.lampLight = new THREE.PointLight('#ffca7a', THEMES.light.lamp, 0, 2); // physical falloff: pools on the bench
-    this.lampLight.position.set(0, 3.72, 0.35);
-    this.scene.add(this.lampLight);
-
-    // Focused Museum Showcase SpotLight framing the hero relic & oak turntable dramatically!
-    this.heroSpot = new THREE.SpotLight('#fff0cf', 14.0, 12, Math.PI * 0.24, 0.65, 1.5);
-    this.heroSpot.position.set(-1.6, 4.6, 2.8);
-    this.heroSpot.target.position.set(0, 0.9, 0);
-    this.scene.add(this.heroSpot, this.heroSpot.target);
 
     this.decor = new WorkshopDecor(this.scene);
 
@@ -169,14 +158,15 @@ export class WorkshopScene {
     this.relicShadow.position.y = 0.002;
     this.turntableGroup.add(this.relicShadow);
 
-    // Spray water pools on the turntable platter and slowly dries
+    // Spray water pools on the turntable platter and hides completely when dry (0ms idle GPU cost!)
     this.puddle = createWaterSurface('#22323c', true);
     this.puddle.uniforms.uRadius.value = 1.44;
-    const puddleMesh = new THREE.Mesh(new THREE.CircleGeometry(1.44, 36), this.puddle.material);
-    puddleMesh.rotation.x = -Math.PI / 2;
-    puddleMesh.position.y = 0.004;
-    puddleMesh.renderOrder = 1;
-    this.turntableGroup.add(puddleMesh);
+    this.puddleMesh = new THREE.Mesh(new THREE.CircleGeometry(1.44, 32), this.puddle.material);
+    this.puddleMesh.rotation.x = -Math.PI / 2;
+    this.puddleMesh.position.y = 0.004;
+    this.puddleMesh.renderOrder = 1;
+    this.puddleMesh.visible = false;
+    this.turntableGroup.add(this.puddleMesh);
 
     // Grounded contact AO shadows for bench props (vise, gauge, bucket)
     const addBenchAO = (x: number, z: number, sx: number, sz: number, opacity = 0.62) => {
@@ -372,8 +362,6 @@ export class WorkshopScene {
     this.sunLight.intensity = t.sun;
     this.sunLight.color.set(t.sunColor);
     this.hemiLight.intensity = t.hemi;
-    this.lampLight.intensity = t.lamp;
-    this.heroSpot.intensity = theme === 'dusk' ? 24.0 : 12.5;
     this.scene.environmentIntensity = t.env;
     this.renderer.toneMappingExposure = t.exposure;
     this.decor.setDusk(theme === 'dusk');
@@ -383,18 +371,16 @@ export class WorkshopScene {
     const high = quality === 'high';
     this.sunLight.castShadow = high;
     renderer.shadowMap.enabled = high;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, high ? 1.5 : 1.25));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, high ? 1.25 : 1.0));
   }
 
   public updateEnvironment(dt: number, elapsed: number): void {
     this.decor.update(elapsed);
-    // The lamp light rides with the swaying pendant and flickers faintly
-    this.lampLight.position.x = Math.sin(this.decor.lampPivot.rotation.z) * -1.48;
-    this.lampLight.position.z = 0.35 + Math.sin(this.decor.lampPivot.rotation.x) * 1.48;
     const u = this.puddle.uniforms;
     u.uTime.value = elapsed;
     u.uWet.value = Math.max(0, u.uWet.value - dt * PUDDLE_DRY_RATE);
     u.uRain.value = Math.max(0, u.uRain.value - dt * 1.5);
+    this.puddleMesh.visible = u.uWet.value > 0.015;
   }
 
   public updateNozzle(

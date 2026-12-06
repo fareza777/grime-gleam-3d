@@ -2021,14 +2021,14 @@ body.has-ad-banner .inspect-bar {
   }
 }
 
-/* ==================== LANDSCAPE PHONE LAYOUT (short & wide, e.g. 800x360) ==================== */
+/* ==================== LANDSCAPE PHONE LAYOUT (Side-Rail Controls, 100% Unobstructed Center Relic!) ==================== */
 @media (orientation: landscape) and (max-height: 540px) {
   .hud-top {
     top: 6px;
-    left: 10px;
-    right: 10px;
+    left: 8px;
+    right: 8px;
     display: grid;
-    grid-template-columns: auto minmax(180px, 280px) auto;
+    grid-template-columns: auto minmax(170px, 260px) auto;
     align-items: center;
     gap: 8px;
   }
@@ -2036,7 +2036,7 @@ body.has-ad-banner .inspect-bar {
   .hud-left,
   .hud-right {
     flex-wrap: nowrap;
-    gap: 5px;
+    gap: 4px;
   }
 
   .tier-pill,
@@ -2049,17 +2049,17 @@ body.has-ad-banner .inspect-bar {
   }
 
   .pill {
-    height: 32px;
-    padding: 0 9px;
-    border-radius: 10px;
-    font-size: 12px;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 9px;
+    font-size: 11.5px;
     gap: 4px;
   }
 
   .icon-btn {
-    height: 32px;
-    min-width: 32px;
-    width: 32px;
+    height: 30px;
+    min-width: 30px;
+    width: 30px;
     padding: 0;
     border-radius: 9px;
     font-size: 13px;
@@ -2071,21 +2071,21 @@ body.has-ad-banner .inspect-bar {
   }
 
   .hud-progress-wrap {
-    padding: 4px 10px 5px;
-    border-radius: 11px;
+    padding: 4px 10px 4px;
+    border-radius: 10px;
   }
 
   .progress-header {
-    font-size: 10.5px;
+    font-size: 10px;
     margin-bottom: 3px;
   }
 
   .progress-header strong {
-    font-size: 12.5px;
+    font-size: 11.5px;
   }
 
   .progress-track {
-    height: 6px;
+    height: 5px;
   }
 
   .parts-dots {
@@ -2094,65 +2094,109 @@ body.has-ad-banner .inspect-bar {
   }
 
   .part-dot {
-    width: 16px;
-    height: 4px;
+    width: 14px;
+    height: 3.5px;
   }
 
+  /* Slim tip tucked in top-left corner so center relic top ring is 100% unobstructed! */
   .onboarding-toast {
-    top: 56px;
-    padding: 4px 12px;
-    border-radius: 999px;
-    max-width: min(460px, 76vw);
+    top: 42px;
+    left: 8px;
+    transform: none;
+    padding: 4px 10px;
+    border-radius: 10px;
+    max-width: 220px;
+    animation: none;
+  }
+
+  .onboarding-text {
+    gap: 2px 4px;
   }
 
   .onboarding-text strong,
   .onboarding-text span {
-    font-size: 10.5px;
+    font-size: 10px;
   }
 
   .boost-pill,
   .surge-active-pill {
-    top: 52px;
-    right: 10px;
-    padding: 4px 10px;
-    font-size: 11px;
-    border-radius: 10px;
+    top: 42px;
+    right: 92px;
+    padding: 4px 9px;
+    font-size: 10.5px;
+    border-radius: 9px;
   }
 
-  .hud-bottom {
-    left: 10px;
-    right: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+  /* Move bottom dock elements to LEFT & RIGHT side rails so center stage + AdMob banner never collide! */
+  .hud-bottom,
+  body.has-ad-banner .hud-bottom {
+    position: fixed;
+    inset: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+    display: block;
   }
 
   .turntable-dock {
-    padding: 4px;
+    position: fixed;
+    left: 8px;
+    top: 52%;
+    transform: translateY(-50%);
+    pointer-events: auto;
+    display: grid;
+    grid-template-columns: repeat(2, 34px);
     gap: 4px;
-    border-radius: 11px;
+    padding: 5px;
+    border-radius: 12px;
   }
 
   .turn-btn {
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
     font-size: 13px;
     border-radius: 8px;
   }
 
+  .radar-btn {
+    position: fixed;
+    left: 8px;
+    top: calc(52% + 52px);
+    pointer-events: auto;
+    width: 84px;
+    height: 34px;
+    padding: 0 8px;
+    justify-content: center;
+    border-radius: 10px;
+    font-size: 10.5px;
+    gap: 4px;
+  }
+
+  .radar-icon {
+    font-size: 13px;
+  }
+
   .tools-dock {
-    padding: 4px;
-    gap: 5px;
+    position: fixed;
+    right: 8px;
+    top: 52%;
+    transform: translateY(-48%);
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 5px;
     border-radius: 13px;
   }
 
   .tool-btn {
-    min-width: 72px;
-    height: 42px;
-    padding: 3px 6px;
+    min-width: 78px;
+    height: 38px;
+    padding: 3px 7px;
     border-radius: 9px;
     flex-direction: row;
+    justify-content: flex-start;
     gap: 5px;
   }
 
@@ -2161,25 +2205,13 @@ body.has-ad-banner .inspect-bar {
   }
 
   .tool-icon svg {
-    width: 17px;
-    height: 17px;
+    width: 16px;
+    height: 16px;
   }
 
   .tool-name {
-    font-size: 10.5px;
+    font-size: 10px;
     white-space: nowrap;
-  }
-
-  .radar-btn {
-    height: 40px;
-    padding: 0 11px;
-    border-radius: 11px;
-    font-size: 11px;
-    gap: 4px;
-  }
-
-  .radar-icon {
-    font-size: 14px;
   }
 
   /* Compact Title Screen & Modals so zero vertical clipping above banner in landscape */
@@ -2189,42 +2221,42 @@ body.has-ad-banner .inspect-bar {
   }
 
   .title-panel {
-    width: min(540px, 86vw);
-    padding: 12px 18px 11px;
-    border-radius: 20px;
+    width: min(500px, 82vw);
+    padding: 10px 16px 10px;
+    border-radius: 18px;
   }
 
   .title-badge {
-    font-size: 9.5px;
-    padding: 2px 9px;
-    margin-bottom: 3px;
+    font-size: 9px;
+    padding: 2px 8px;
+    margin-bottom: 2px;
   }
 
   .game-logo {
-    font-size: 25px;
+    font-size: 23px;
   }
 
   .game-tagline {
-    font-size: 11.5px;
-    line-height: 1.35;
-    margin: 4px auto 9px;
+    font-size: 11px;
+    line-height: 1.3;
+    margin: 3px auto 8px;
   }
 
   .btn-hero {
-    padding: 10px 26px;
-    font-size: 14px;
-    border-radius: 12px;
+    padding: 9px 24px;
+    font-size: 13.5px;
+    border-radius: 11px;
   }
 
   .title-quick-row {
-    margin-top: 8px;
-    padding-top: 8px;
+    margin-top: 7px;
+    padding-top: 7px;
     gap: 5px;
   }
 
   .quick-chip {
     padding: 4px 8px;
-    font-size: 11px;
+    font-size: 10.5px;
   }
 
   .modal-backdrop {
@@ -2233,7 +2265,7 @@ body.has-ad-banner .inspect-bar {
 
   .modal-card {
     max-height: calc(100vh - 20px - var(--ad-banner-height, 0px));
-    padding: 13px 16px;
+    padding: 12px 15px;
     border-radius: 18px;
   }
 
@@ -2242,23 +2274,23 @@ body.has-ad-banner .inspect-bar {
   }
 
   .modal-header h2 {
-    font-size: 18px;
+    font-size: 17px;
   }
 
   .ob-hero-icon {
-    font-size: 32px;
+    font-size: 30px;
     margin-bottom: 4px;
   }
 
   .onboard-card h2 {
-    font-size: 18px;
+    font-size: 17px;
     margin-bottom: 6px;
   }
 
   .onboard-card p {
-    font-size: 12.5px;
-    margin-bottom: 12px;
-    line-height: 1.45;
+    font-size: 12px;
+    margin-bottom: 10px;
+    line-height: 1.4;
   }
 
   .daily-grid {
@@ -2272,16 +2304,16 @@ body.has-ad-banner .inspect-bar {
   }
 
   .daily-amount {
-    font-size: 13.5px;
+    font-size: 13px;
   }
 
   .splash-emblem-ring {
-    width: 78px;
-    height: 78px;
-    border-radius: 18px;
+    width: 72px;
+    height: 72px;
+    border-radius: 16px;
   }
 
   .splash-logo {
-    font-size: 26px;
+    font-size: 24px;
   }
 }

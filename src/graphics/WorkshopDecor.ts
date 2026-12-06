@@ -187,27 +187,22 @@ export class WorkshopDecor {
     leaves.castShadow = true;
     scene.add(leaves);
 
-    // ---- Sunbeams + projected window light patches
-    for (let i = 0; i < 3; i++) {
-      const mat = createSunbeamMaterial();
-      mat.uniforms.uSeed.value = i * 3.7;
-      mat.uniforms.uOpacity.value = i === 1 ? 0.15 : 0.09;
-      const beam = new THREE.Mesh(new THREE.PlaneGeometry(i === 1 ? 2.3 : 1.3, 6.4), mat);
-      beam.position.set(1.25 + i * 0.45, 1.35, -1.85 + i * 0.4);
-      beam.rotation.set(0.22, -0.32, 0.46);
-      scene.add(beam);
-      this.sunbeams.push(beam);
-      this.beamMats.push(mat);
-    }
+    // ---- Single lightweight sunbeam + projected bench light patch (zero 3x full-screen overdraw!)
+    const mat = createSunbeamMaterial();
+    mat.uniforms.uSeed.value = 3.7;
+    mat.uniforms.uOpacity.value = 0.12;
+    const beam = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 6.0), mat);
+    beam.position.set(1.65, 1.35, -1.55);
+    beam.rotation.set(0.22, -0.32, 0.46);
+    scene.add(beam);
+    this.sunbeams.push(beam);
+    this.beamMats.push(mat);
     this.patchMat = createLightPatchMaterial();
-    const patchFloor = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.6), this.patchMat);
-    patchFloor.rotation.set(-Math.PI / 2, 0, 0.5);
-    patchFloor.position.set(0.9, -2.04, -1.1);
     const patchBench = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.7), this.patchMat);
     patchBench.rotation.set(-Math.PI / 2, 0, 0.45);
     patchBench.position.set(-1.9, -0.175, 0.6);
-    scene.add(patchFloor, patchBench);
-    this.lightPatches.push(patchFloor, patchBench);
+    scene.add(patchBench);
+    this.lightPatches.push(patchBench);
 
     // ---- Shelf with labelled bottles & brass oil can
     near.add(new THREE.BoxGeometry(2.65, 0.12, 0.5), wood, [-2.45, 1.55, -3.92]);
@@ -225,15 +220,13 @@ export class WorkshopDecor {
       { x: -1.56, r: 0.14, h: 0.34, color: '#b8c4cf', opacity: 0.92 },
     ];
     for (const p of bottleSpecs) {
-      const glass = new THREE.MeshPhysicalMaterial({
+      const glass = new THREE.MeshStandardMaterial({
         color: p.color,
-        roughness: 0.10,
-        metalness: 0.04,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.06,
+        roughness: 0.12,
+        metalness: 0.08,
         transparent: true,
         opacity: p.opacity,
-        envMapIntensity: 2.1,
+        envMapIntensity: 1.7,
       });
       const profile: Array<[number, number]> = [
         [0.002, 0],
@@ -354,7 +347,7 @@ export class WorkshopDecor {
     near.flush(scene, true);
     far.flush(scene, false);
 
-    this.dust = createDustMotes(110);
+    this.dust = createDustMotes(40);
     scene.add(this.dust);
   }
 

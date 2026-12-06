@@ -54,11 +54,27 @@ class AdMobService {
     }
   }
 
+  private orientationBound = false;
+  private resizeTimer: number | null = null;
+
   public async showBanner(): Promise<void> {
     if (this.adsRemoved || this.bannerVisible) return;
     if (!Capacitor.isNativePlatform()) {
       // Reserve clean banner-safe spacing preview on native only
       return;
+    }
+
+    if (!this.orientationBound) {
+      this.orientationBound = true;
+      const refreshOnRotate = () => {
+        if (!this.bannerVisible || this.adsRemoved) return;
+        if (this.resizeTimer !== null) window.clearTimeout(this.resizeTimer);
+        this.resizeTimer = window.setTimeout(() => {
+          this.resizeTimer = null;
+          void this.refreshBannerForOrientation();
+        }, 280);
+      };
+      window.addEventListener('orientationchange', refreshOnRotate);
     }
 
     try {
@@ -80,6 +96,22 @@ class AdMobService {
       document.body.classList.add('has-ad-banner');
     } catch {
       this.bannerVisible = false;
+    }
+  }
+
+  private async refreshBannerForOrientation(): Promise<void> {
+    if (this.adsRemoved || !this.bannerVisible || !Capacitor.isNativePlatform()) return;
+    try {
+      await AdMob.removeBanner();
+      await AdMob.showBanner({
+        adId: PLAYSTORE_CONFIG.admob.bannerId,
+        adSize: BannerAdSize.BANNER,
+        position: BannerAdPosition.BOTTOM_CENTER,
+        margin: 0,
+        isTesting: PLAYSTORE_CONFIG.admob.initializeForTesting,
+      });
+    } catch {
+      // ignore
     }
   }
 

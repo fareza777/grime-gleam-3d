@@ -94,7 +94,7 @@ export class CleanablePart {
   public readonly name: string;
   public readonly surfaceType: SurfaceType;
   public readonly mesh: THREE.Mesh;
-  public readonly material: THREE.MeshPhysicalMaterial;
+  public readonly material: THREE.MeshStandardMaterial;
 
   // Per-cell channels in [0..1] + real 3D surface-area weights per texel!
   private mud: Float32Array;
@@ -233,21 +233,19 @@ export class CleanablePart {
     };
 
     const pbr = getPBRTextures(config.materialStyle);
-    this.material = new THREE.MeshPhysicalMaterial({
+    this.material = new THREE.MeshStandardMaterial({
       map: pbr.map,
       bumpMap: pbr.bumpMap,
-      bumpScale: config.bumpScale ?? 0.018,
+      bumpScale: config.bumpScale ?? 0.016,
       roughnessMap: pbr.roughnessMap,
       metalness: config.metalness,
       roughness: config.roughness,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.08,
       transparent: config.transparent ?? false,
       opacity: config.opacity ?? 1.0,
-      envMapIntensity: 1.85, // rich studio reflections on clean metal & glazed ceramic
+      envMapIntensity: 1.9, // rich studio reflections on clean metal & glazed ceramic
     });
 
-    this.material.customProgramCacheKey = () => 'grime_gleam_clearcoat_v5';
+    this.material.customProgramCacheKey = () => 'grime_gleam_mobile_pbr_v6';
 
     this.material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, this.uniforms);
@@ -260,14 +258,6 @@ export class CleanablePart {
         .replace('#include <roughnessmap_fragment>', DIRT_ROUGHNESS_FRAGMENT)
         .replace('#include <metalnessmap_fragment>', DIRT_METALNESS_FRAGMENT)
         .replace('#include <normal_fragment_maps>', DIRT_NORMAL_FRAGMENT)
-        .replace(
-          '#include <lights_physical_fragment>',
-          `#include <lights_physical_fragment>
-          #ifdef USE_CLEARCOAT
-            material.clearcoat = clamp((1.0 - ggDirtTotal * 0.92) * (0.28 + ggSheen * 0.72 + ggPolish * 0.55) * (1.0 - ggFoam * 0.85), 0.0, 1.0);
-            material.clearcoatRoughness = mix(0.24, 0.04, clamp(ggSheen * 0.9 + ggPolish * 0.6, 0.0, 1.0));
-          #endif`
-        )
         .replace('#include <emissivemap_fragment>', DIRT_EMISSIVE_FRAGMENT);
     };
 
