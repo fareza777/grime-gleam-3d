@@ -20,6 +20,15 @@ function playSplashSequence(onComplete: () => void): void {
     if (watchdog) clearTimeout(watchdog);
   };
 
+  // Preload the orientation-matched silent F7 brand video quietly during Splash #1 so Splash #2 plays instantly!
+  const isPortrait = window.innerHeight >= window.innerWidth;
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = 'auto';
+  video.removeAttribute('poster');
+  video.src = isPortrait ? './brand/f7_splash_portrait.mp4' : './brand/f7_splash_landscape.mp4';
+  video.load();
+
   const finishAll = () => {
     if (phase === 3) return;
     phase = 3;
@@ -48,12 +57,12 @@ function playSplashSequence(onComplete: () => void): void {
 
     splashF7.classList.remove('hidden');
 
-    // Attach tap-to-skip cleanly after 350ms grace delay so tapping Splash #1 never double-skips Splash #2
+    // Grace delay so tapping Splash #1 never accidentally skips Splash #2
     setTimeout(() => {
       if (phase === 2) {
         splashF7.addEventListener('pointerdown', finishAll, { once: true });
       }
-    }, 350);
+    }, 450);
 
     let fellBack = false;
     const showFallback = () => {
@@ -66,27 +75,18 @@ function playSplashSequence(onComplete: () => void): void {
       timer2 = window.setTimeout(finishAll, 1600);
     };
 
-    const isPortrait = window.innerHeight >= window.innerWidth;
-    video.muted = true;
-    video.playsInline = true;
-    video.removeAttribute('poster');
-    video.src = isPortrait ? './brand/f7_splash_portrait.mp4' : './brand/f7_splash_landscape.mp4';
     video.onended = finishAll;
     video.onerror = showFallback;
-    video.onstalled = () => {
-      if (video.currentTime < 0.05) showFallback();
-    };
-    video.load();
 
-    // Watchdog: if Android WebView hasn't started advancing frames within 750ms, show F7 mark fallback cleanly
+    // Watchdog: if video fails to advance frames within 1200ms, show clean F7 mark fallback
     watchdog = window.setTimeout(() => {
-      if (phase === 2 && !fellBack && video.currentTime < 0.05) {
+      if (phase === 2 && !fellBack && video.currentTime < 0.04) {
         showFallback();
       }
-    }, 750);
+    }, 1200);
 
-    // Hard safety cap so Splash #2 can NEVER get stuck under any condition
-    timer2 = window.setTimeout(finishAll, 3800);
+    // Hard cap so Splash #2 ALWAYS completes cleanly after full video duration
+    timer2 = window.setTimeout(finishAll, 4500);
 
     const playPromise = video.play();
     if (playPromise && typeof playPromise.catch === 'function') {
@@ -96,7 +96,7 @@ function playSplashSequence(onComplete: () => void): void {
 
   splashGame.addEventListener('pointerdown', startF7Splash, { once: true });
 
-  // Splash #1: Grime & Gleam 3D starts IMMEDIATELY (never blocked by AdMob/network init!)
+  // Splash #1 finishes smoothly to 100%, then transitions cleanly into Splash #2 (F7 Developer)
   requestAnimationFrame(() => {
     bar.style.width = '100%';
   });
@@ -105,9 +105,8 @@ function playSplashSequence(onComplete: () => void): void {
 
 function bootstrap(): void {
   const bar = document.getElementById('loading-bar-fill')!;
-  // Immediately kick off smooth visual progress so Splash #1 NEVER appears frozen while WebGL warms up!
   requestAnimationFrame(() => {
-    bar.style.width = '58%';
+    bar.style.width = '55%';
     setTimeout(() => {
       const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
       const engine = new GameEngine(canvas);
@@ -133,7 +132,7 @@ function bootstrap(): void {
           engine.onSplashFinished();
         });
       });
-    }, 60);
+    }, 50);
   });
 }
 

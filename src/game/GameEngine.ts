@@ -65,6 +65,7 @@ export class GameEngine {
   private relicBaseY = 0;
 
   private activeTool: ToolId = 'water';
+  private splashActive = true;
   private started = false;
   private paused = false;
   private contractComplete = false;
@@ -269,6 +270,8 @@ export class GameEngine {
   }
 
   public onSplashFinished(): void {
+    this.splashActive = false;
+    this.clock.getDelta();
     this.el.titleScreen.classList.remove('hidden');
     this.syncNotifications();
     if (!this.save.state.adsRemoved) {
@@ -1437,7 +1440,7 @@ export class GameEngine {
 
   private loop = (): void => {
     requestAnimationFrame(this.loop);
-    if (document.hidden) return;
+    if (document.hidden || this.splashActive) return;
 
     const dt = Math.min(0.05, this.clock.getDelta());
     this.elapsed += dt;
