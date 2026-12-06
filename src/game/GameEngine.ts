@@ -125,6 +125,7 @@ export class GameEngine {
 
   private el = {
     reticle: document.getElementById('spray-reticle')!,
+    thumbGuide: document.getElementById('touch-thumb-guide')!,
     floating: document.getElementById('floating-layer')!,
     titleScreen: document.getElementById('title-screen')!,
     hud: document.getElementById('hud')!,
@@ -998,7 +999,8 @@ export class GameEngine {
       if (!this.started || this.paused) return;
       this.foley.unlock();
       this.activeTouches.set(e.pointerId, e.clientX);
-      this.updatePointerCoords(e.clientX, e.clientY);
+      this.isTouchPointer = e.pointerType === 'touch';
+      this.updatePointerCoords(e.clientX, e.clientY, this.isTouchPointer);
 
       if (this.contractComplete) {
         if (this.inspectingMasterpiece) {
@@ -1010,6 +1012,8 @@ export class GameEngine {
 
       if (this.activeTouches.size >= 2) {
         this.isSpraying = false;
+        this.el.reticle.classList.remove('spraying');
+        this.el.thumbGuide.classList.add('hidden');
         this.isRotatingDrag = true;
         const xs = Array.from(this.activeTouches.values());
         this.lastPinchCenterX = (xs[0] + xs[1]) * 0.5;
@@ -1020,10 +1024,12 @@ export class GameEngine {
         this.isRotatingDrag = true;
         this.lastDragX = e.clientX;
       } else {
-        this.isTouchPointer = e.pointerType === 'touch';
         this.isSpraying = true;
         this.el.reticle.classList.remove('hidden');
         this.el.reticle.classList.add('spraying');
+        if (this.isTouchPointer) {
+          this.el.thumbGuide.classList.remove('hidden');
+        }
         this.canvas.setPointerCapture(e.pointerId);
       }
     });
@@ -1032,7 +1038,9 @@ export class GameEngine {
       if (this.activeTouches.has(e.pointerId)) {
         this.activeTouches.set(e.pointerId, e.clientX);
       }
-      this.updatePointerCoords(e.clientX, e.clientY);
+      const isTouch = e.pointerType === 'touch';
+      if (isTouch) this.isTouchPointer = true;
+      this.updatePointerCoords(e.clientX, e.clientY, isTouch);
 
       if (this.activeTouches.size >= 2 && this.isRotatingDrag) {
         const xs = Array.from(this.activeTouches.values());
@@ -1064,6 +1072,7 @@ export class GameEngine {
       if (this.activeTouches.size === 0) {
         this.isSpraying = false;
         this.el.reticle.classList.remove('spraying');
+        this.el.thumbGuide.classList.add('hidden');
         if (this.isTouchPointer) this.el.reticle.classList.add('hidden');
       }
     });
@@ -1074,6 +1083,7 @@ export class GameEngine {
         this.isSpraying = false;
         this.isRotatingDrag = false;
         this.el.reticle.classList.remove('spraying');
+        this.el.thumbGuide.classList.add('hidden');
         if (this.isTouchPointer) this.el.reticle.classList.add('hidden');
       }
     });
@@ -1378,13 +1388,26 @@ export class GameEngine {
     this.foley.playClick();
   }
 
-  private updatePointerCoords(clientX: number, clientY: number): void {
-    this.pointerScreen.x = clientX;
-    this.pointerScreen.y = clientY;
-    this.pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
-    this.pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
-    this.el.reticle.style.left = `${clientX}px`;
-    this.el.reticle.style.top = `${clientY}px`;
+  private updatePointerCoords(clientX: number, clientY: number, isTouch = false): void {
+    // Ergonomic upward touch aim offset so your fingertip NEVER blocks the dirt spot being sprayed!
+    const isLandscapePhone = window.innerWidth > window.innerHeight && window.innerHeight <= 540;
+    const touchLift = isTouch ? (isLandscapePhone ? 44 : 58) : 0;
+    const aimX = clientX;
+    const aimY = isTouch ? Math.max(20, clientY - touchLift) : clientY;
+
+    this.pointerScreen.x = aimX;
+    this.pointerScreen.y = aimY;
+    this.pointerNDC.x = (aimX / Math.max(1, window.innerWidth)) * 2 - 1;
+    this.pointerNDC.y = -(aimY / Math.max(1, window.innerHeight)) * 2 + 1;
+    this.el.reticle.style.left = `${aimX}px`;
+    this.el.reticle.style.top = `${aimY}px`;
+
+    if (isTouch) {
+      const actualLift = Math.max(12, clientY - aimY);
+      this.el.thumbGuide.style.left = `${clientX}px`;
+      this.el.thumbGuide.style.top = `${aimY}px`;
+      this.el.thumbGuide.style.height = `${actualLift}px`;
+    }
   }
 
   private loop = (): void => {

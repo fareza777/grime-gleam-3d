@@ -23,10 +23,9 @@ class PlatformBridge {
 
     if (!Capacitor.isNativePlatform()) return;
 
+    // Native MainActivity handles Portrait status bar & Landscape immersive fullscreen cleanly!
     try {
-      await StatusBar.setOverlaysWebView({ overlay: false });
       await StatusBar.setStyle({ style: Style.Light });
-      await StatusBar.setBackgroundColor({ color: '#F5EFE4' });
     } catch {
       // ignore
     }

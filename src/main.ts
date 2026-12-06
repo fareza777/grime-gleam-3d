@@ -12,14 +12,22 @@ function playSplashSequence(onComplete: () => void): void {
   let phase: 1 | 2 | 3 = 1;
   let timer1: number | undefined;
   let timer2: number | undefined;
+  let watchdog: number | undefined;
+
+  const clearTimers = () => {
+    if (timer1) clearTimeout(timer1);
+    if (timer2) clearTimeout(timer2);
+    if (watchdog) clearTimeout(watchdog);
+  };
 
   const finishAll = () => {
     if (phase === 3) return;
     phase = 3;
-    if (timer1) clearTimeout(timer1);
-    if (timer2) clearTimeout(timer2);
+    clearTimers();
     try {
       video.pause();
+      video.removeAttribute('src');
+      video.load();
     } catch {
       // ignore
     }
@@ -28,7 +36,7 @@ function playSplashSequence(onComplete: () => void): void {
     setTimeout(() => {
       splashF7.classList.add('hidden');
       onComplete();
-    }, 260);
+    }, 240);
   };
 
   const startF7Splash = () => {
@@ -40,32 +48,45 @@ function playSplashSequence(onComplete: () => void): void {
 
     splashF7.classList.remove('hidden');
 
-    // Attach tap-to-skip after 400ms grace delay so tapping Splash #1 never double-skips Splash #2
+    // Attach tap-to-skip cleanly after 350ms grace delay so tapping Splash #1 never double-skips Splash #2
     setTimeout(() => {
       if (phase === 2) {
-        splashF7.addEventListener('click', finishAll, { once: true });
+        splashF7.addEventListener('pointerdown', finishAll, { once: true });
       }
-    }, 400);
-
-    const isPortrait = window.innerHeight > window.innerWidth;
-    video.muted = true;
-    video.playsInline = true;
-    video.src = isPortrait ? './brand/f7_splash_portrait.mp4' : './brand/f7_splash_landscape.mp4';
-    video.load();
+    }, 350);
 
     let fellBack = false;
     const showFallback = () => {
       if (fellBack || phase !== 2) return;
       fellBack = true;
+      if (watchdog) clearTimeout(watchdog);
       video.classList.add('hidden');
       fallback.classList.remove('hidden');
       if (timer2) clearTimeout(timer2);
-      timer2 = window.setTimeout(finishAll, 2100);
+      timer2 = window.setTimeout(finishAll, 1600);
     };
 
+    const isPortrait = window.innerHeight >= window.innerWidth;
+    video.muted = true;
+    video.playsInline = true;
+    video.removeAttribute('poster');
+    video.src = isPortrait ? './brand/f7_splash_portrait.mp4' : './brand/f7_splash_landscape.mp4';
     video.onended = finishAll;
     video.onerror = showFallback;
-    timer2 = window.setTimeout(finishAll, 4600);
+    video.onstalled = () => {
+      if (video.currentTime < 0.05) showFallback();
+    };
+    video.load();
+
+    // Watchdog: if Android WebView hasn't started advancing frames within 750ms, show F7 mark fallback cleanly
+    watchdog = window.setTimeout(() => {
+      if (phase === 2 && !fellBack && video.currentTime < 0.05) {
+        showFallback();
+      }
+    }, 750);
+
+    // Hard safety cap so Splash #2 can NEVER get stuck under any condition
+    timer2 = window.setTimeout(finishAll, 3800);
 
     const playPromise = video.play();
     if (playPromise && typeof playPromise.catch === 'function') {
@@ -73,25 +94,41 @@ function playSplashSequence(onComplete: () => void): void {
     }
   };
 
-  splashGame.addEventListener('click', startF7Splash, { once: true });
+  splashGame.addEventListener('pointerdown', startF7Splash, { once: true });
 
-  // Splash #1: Grime & Gleam 3D (1.65s smooth progress -> Splash #2: F7 Developer Brand Ident)
+  // Splash #1: Grime & Gleam 3D starts IMMEDIATELY (never blocked by AdMob/network init!)
   requestAnimationFrame(() => {
     bar.style.width = '100%';
   });
-  timer1 = window.setTimeout(startF7Splash, 1650);
+  timer1 = window.setTimeout(startF7Splash, 1450);
 }
 
-async function bootstrap(): Promise<void> {
+function bootstrap(): void {
   const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
   const engine = new GameEngine(canvas);
 
-  await engine.hydrateNativeSave();
-  await platformBridge.init(engine.isAdsRemoved());
+  // Start dual splash sequence IMMEDIATELY while native save & AdMob initialize asynchronously in background!
+  const initPromise = (async () => {
+    try {
+      await engine.hydrateNativeSave();
+    } catch {
+      // ignore
+    }
+    try {
+      await Promise.race([
+        platformBridge.init(engine.isAdsRemoved()),
+        new Promise<void>((resolve) => setTimeout(resolve, 2500)),
+      ]);
+    } catch {
+      // ignore
+    }
+  })();
 
   playSplashSequence(() => {
-    engine.onSplashFinished();
+    void initPromise.finally(() => {
+      engine.onSplashFinished();
+    });
   });
 }
 
-void bootstrap();
+bootstrap();

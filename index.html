@@ -12,10 +12,14 @@
     <div id="app">
       <canvas id="game-canvas"></canvas>
 
-      <!-- Custom Wash Crosshair Reticle -->
+      <!-- Custom Wash Crosshair Reticle + Touch Offset Tether (so finger never blocks spray point!) -->
       <div id="spray-reticle" class="hidden" aria-hidden="true">
         <div class="reticle-ring"></div>
         <div class="reticle-dot"></div>
+      </div>
+      <div id="touch-thumb-guide" class="hidden" aria-hidden="true">
+        <div class="thumb-tether-line"></div>
+        <div class="thumb-ring"></div>
       </div>
 
       <!-- Floating Score / Part Cleared / Achievement Popups -->
@@ -44,7 +48,6 @@
           playsinline
           muted
           preload="auto"
-          poster="./brand/f7_final_landscape.png"
         ></video>
         <div id="f7-splash-fallback" class="f7-fallback hidden">
           <img src="./brand/f7_mark.svg" alt="F7 Developer" width="96" height="96" />
