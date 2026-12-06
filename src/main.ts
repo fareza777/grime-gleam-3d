@@ -25,7 +25,7 @@ function playSplashSequence(onComplete: () => void): void {
   video.muted = true;
   video.playsInline = true;
   video.preload = 'auto';
-  video.removeAttribute('poster');
+  video.classList.remove('f7-video-ready');
   video.src = isPortrait ? './brand/f7_splash_portrait.mp4' : './brand/f7_splash_landscape.mp4';
   video.load();
 
@@ -75,6 +75,15 @@ function playSplashSequence(onComplete: () => void): void {
       timer2 = window.setTimeout(finishAll, 1600);
     };
 
+    const revealVideo = () => {
+      if (phase === 2 && !fellBack) {
+        video.classList.add('f7-video-ready');
+      }
+    };
+    video.onplaying = revealVideo;
+    video.ontimeupdate = () => {
+      if (video.currentTime > 0.01) revealVideo();
+    };
     video.onended = finishAll;
     video.onerror = showFallback;
 

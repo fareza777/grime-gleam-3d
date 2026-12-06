@@ -1453,6 +1453,12 @@ body.theme-dusk .total-row {
   object-fit: contain;
   background: #07060c;
   display: block;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.f7-video.f7-video-ready {
+  opacity: 1;
 }
 
 .f7-fallback {
